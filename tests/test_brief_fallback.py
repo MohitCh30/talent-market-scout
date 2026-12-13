@@ -70,3 +70,25 @@ def test_falls_back_on_malformed(fake_llm):
 def test_zero_postings_still_valid(fake_llm):
     out = brief_node(_state(Analysis(), n=0), fake_llm)["brief"]
     assert out.outlook is Outlook.HARD_TO_FILL
+
+
+def test_numeric_model_insight_is_replaced(fake_llm):
+    brief = _model_brief().model_copy(
+        update={
+            "insights": [
+                Insight(text="Median salary is 500000", confidence=Confidence.HIGH, supporting_postings=1)
+            ]
+        }
+    )
+    fake_llm.structured_responses[MarketBrief] = brief
+    out = brief_node(_state(_analysis()), fake_llm)["brief"]
+    assert all("500000" not in i.text for i in out.insights)
+    assert out.insights  # defaults used
+
+
+def test_run_notes_assumptions_deduped(fake_llm):
+    fake_llm.structured_responses[MarketBrief] = _model_brief()
+    state = _state(_analysis())
+    state["assumptions"] = ["dup", "dup"]
+    out = brief_node(state, fake_llm)["brief"]
+    assert out.run_notes.assumptions.count("dup") == 1

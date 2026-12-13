@@ -1,4 +1,4 @@
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from talent_scout.graph import build_graph
 
@@ -56,3 +56,41 @@ def test_model_error_does_not_crash(fake_llm, fake_tool):
     fake_llm.invoke = boom
     out = _run(fake_llm, fake_tool)
     assert out["postings"]  # fallback still gathered postings
+
+
+def test_messy_posting_is_skipped(fake_llm, messy_tool):
+    out = _run(fake_llm, messy_tool)
+    assert len(out["postings"]) == 12  # the one bad record is dropped, not fatal
+
+
+def test_country_override_in_tool_call(fake_llm, fake_tool, tool_recorder):
+    fake_llm.responses = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "search_jobs",
+                    "args": {"what": "x", "where": "y", "country": "zz"},
+                    "id": "c1",
+                    "type": "tool_call",
+                }
+            ],
+        ),
+        AIMessage(content=""),
+    ]
+    _run(fake_llm, fake_tool)  # Bangalore -> in
+    assert tool_recorder[0]["country"] == "in"
+
+
+def test_unknown_tool_call_keeps_history_valid(fake_llm, fake_tool):
+    fake_llm.responses = [
+        AIMessage(
+            content="",
+            tool_calls=[{"name": "nope", "args": {}, "id": "c9", "type": "tool_call"}],
+        ),
+        AIMessage(content=""),
+    ]
+    out = _run(fake_llm, fake_tool)
+    assert out["postings"]  # fallback gathered
+    last_messages = fake_llm.seen[-1]
+    assert any(isinstance(m, ToolMessage) and m.tool_call_id == "c9" for m in last_messages)

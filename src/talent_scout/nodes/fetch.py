@@ -45,17 +45,25 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
             break
         for call in calls:
             tool = tool_map.get(call.get("name"))
+            call_id = call.get("id", "")
             if tool is None:
+                # Keep the history valid: every tool_call id needs a tool reply.
+                messages.append(
+                    ToolMessage(
+                        content=json.dumps({"error": f"unknown tool {call.get('name')}"}),
+                        tool_call_id=call_id,
+                    )
+                )
                 continue
             args = dict(call.get("args", {}))
-            args.setdefault("country", plan.country)
+            args["country"] = plan.country  # always the resolved country
             try:
                 result = tool.invoke(args)
             except Exception as exc:
                 logger.warning("Tool call failed (%s)", type(exc).__name__)
                 result = []
             messages.append(
-                ToolMessage(content=json.dumps(result, default=str), tool_call_id=call.get("id", ""))
+                ToolMessage(content=json.dumps(result, default=str), tool_call_id=call_id)
             )
             raws.extend(result)
 
@@ -76,5 +84,10 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
             logger.warning("Fallback tool call failed (%s)", type(exc).__name__)
             raws = []
 
-    postings = [JobPosting.model_validate(map_adzuna_result(r, plan.country)) for r in raws]
+    postings: list[JobPosting] = []
+    for r in raws:
+        try:
+            postings.append(JobPosting.model_validate(map_adzuna_result(r, plan.country)))
+        except Exception as exc:  # one messy record must not sink the run
+            logger.warning("Skipping unmappable posting (%s)", type(exc).__name__)
     return {"postings": postings}

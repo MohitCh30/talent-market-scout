@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from pathlib import Path
 
@@ -35,13 +36,28 @@ def run_once(
     from talent_scout.graph import build_graph
 
     graph = build_graph(llm, jobs_tool, checkpointer=MemorySaver())
-    cfg = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    cfg = {"configurable": {"thread_id": str(uuid.uuid4())}, "max_concurrency": 4}
     result = graph.invoke(
         {"request": HiringRequest(role=role, location=location)}, config=cfg
     )
     pending = dict(answers or {})
     while "__interrupt__" in result:
         payload = _interrupt_value(result) or {}
+        if "plan" in payload and "questions" not in payload:
+            typer.echo(json.dumps(payload["plan"], indent=2))
+            approved = typer.confirm("Approve this search plan?", default=True)
+            resume: dict = {"approved": approved}
+            if not approved:
+                titles = typer.prompt(
+                    "Titles (comma separated)",
+                    default=",".join(payload["plan"].get("titles", [])),
+                )
+                resume["plan"] = {
+                    **payload["plan"],
+                    "titles": [t.strip() for t in titles.split(",") if t.strip()],
+                }
+            result = graph.invoke(Command(resume=resume), config=cfg)
+            continue
         resumed: dict[str, str] = {}
         for q in payload.get("questions", []):
             field = q.get("field", "")

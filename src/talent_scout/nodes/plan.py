@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from langgraph.types import interrupt
 
-from talent_scout.config import TARGET_POSTINGS, get_settings
+from talent_scout.config import get_settings
 from talent_scout.geo import ADZUNA_COUNTRIES, infer_country
 from talent_scout.schemas import SearchPlan
 from talent_scout.state import GraphState
@@ -32,7 +32,6 @@ def plan_node(state: GraphState) -> dict:
         location=req.location,
         country=country,
         max_days_old=30,
-        target_count=TARGET_POSTINGS,
     )
     return {"search_plan": plan}
 
@@ -46,4 +45,7 @@ def plan_gate_node(state: GraphState) -> dict:
     decision = decision if isinstance(decision, dict) else {}
     if decision.get("approved", True):
         return {}
-    return {"search_plan": SearchPlan.model_validate(decision.get("plan", plan.model_dump()))}
+    try:
+        return {"search_plan": SearchPlan.model_validate(decision.get("plan", plan.model_dump()))}
+    except Exception:
+        return {"assumptions": ["Edited plan was invalid; kept the original plan."]}

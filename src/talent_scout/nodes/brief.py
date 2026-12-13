@@ -9,6 +9,8 @@ from talent_scout.state import GraphState
 
 
 def _basis_for(text: str, analysis: Analysis) -> int:
+    # shortcut: support is inferred from the insight's wording, not its real
+    # dimension; _override clamps it to the posting count.
     t = text.lower()
     if any(w in t for w in ("pay", "salary", "compensation", "wage")):
         return analysis.compensation.sample_size
@@ -72,15 +74,20 @@ def _fallback(analysis: Analysis, plan) -> MarketBrief:
 def _override(brief: MarketBrief, analysis: Analysis, plan) -> MarketBrief:
     outlook, reason = derive_outlook(analysis)
     comp = analysis.compensation
-    insights = [
-        ins.model_copy(
-            update={
-                "supporting_postings": _basis_for(ins.text, analysis),
-                "confidence": confidence_for(_basis_for(ins.text, analysis)),
-            }
+    count = analysis.demand.posting_count
+    insights: list[Insight] = []
+    for ins in brief.insights:
+        # Drop model prose that states figures: it can contradict the computed
+        # values and we do not rewrite sentences.
+        if any(ch.isdigit() for ch in ins.text):
+            continue
+        basis = min(_basis_for(ins.text, analysis), count)
+        insights.append(
+            ins.model_copy(
+                update={"supporting_postings": basis, "confidence": confidence_for(basis)}
+            )
         )
-        for ins in brief.insights
-    ] or _default_insights(analysis)
+    insights = insights or _default_insights(analysis)
     updates = {
         "outlook": outlook,
         "outlook_reason": reason,
@@ -125,17 +132,19 @@ def brief_node(state: GraphState, llm) -> dict:
     brief = _override(brief, analysis, plan)
     questions = [q.question for q in state.get("questions", [])]
     answers = [f"{k}: {v}" for k, v in state.get("answers", {}).items()]
+    to_add = [a for a in new_assumptions if a not in existing_assumptions]
+    combined = list(dict.fromkeys(existing_assumptions + to_add))
     brief = brief.model_copy(
         update={
             "run_notes": RunNotes(
                 questions_asked=questions,
                 answers=answers,
                 postings_analysed=len(postings),
-                assumptions=existing_assumptions + new_assumptions,
+                assumptions=combined,
             )
         }
     )
-    return {"brief": brief, "assumptions": new_assumptions}
+    return {"brief": brief, "assumptions": to_add}
 
 
 def brief_to_markdown(brief: MarketBrief) -> str:

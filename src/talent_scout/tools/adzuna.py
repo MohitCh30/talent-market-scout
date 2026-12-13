@@ -9,6 +9,8 @@ import time
 import requests
 from langchain_core.tools import BaseTool, tool
 
+from talent_scout.geo import ADZUNA_COUNTRIES
+
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.adzuna.com/v1/api/jobs/{country}/search/{page}"
@@ -49,15 +51,20 @@ def map_adzuna_result(raw: dict, country: str) -> dict:
         "salary_max": raw.get("salary_max"),
         "salary_currency": COUNTRY_CURRENCY.get(country, ""),
         "salary_period": period,
-        "created": raw.get("created"),
+        "created": str(raw["created"]) if raw.get("created") is not None else None,
         "url": raw.get("redirect_url", "") or "",
     }
 
 
 def _fetch(app_id: str, app_key: str, country: str, params: dict) -> list[dict]:
-    page = params.pop("page")
+    page = params.get("page", 1)
     url = BASE_URL.format(country=country, page=page)
-    query = {"app_id": app_id, "app_key": app_key, "content-type": "application/json", **params}
+    query = {
+        "app_id": app_id,
+        "app_key": app_key,
+        "content-type": "application/json",
+        **{k: v for k, v in params.items() if k != "page"},
+    }
     for attempt in range(3):
         try:
             resp = requests.get(url, params=query, timeout=20)
@@ -95,10 +102,11 @@ def make_jobs_tool(app_id: str, app_key: str, default_country: str) -> BaseTool:
         Returns a list of postings (empty list if the API fails).
         """
         try:
+            eff_country = country if country in ADZUNA_COUNTRIES else default_country
             return _fetch(
                 app_id,
                 app_key,
-                country or default_country,
+                eff_country,
                 {
                     "what": what,
                     "where": where,

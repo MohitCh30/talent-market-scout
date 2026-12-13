@@ -18,7 +18,6 @@ HIGH_MIN = 20  # supporting postings needed for a High-confidence insight
 MEDIUM_MIN = 8  # supporting postings needed for a Medium-confidence insight
 BATCH_SIZE = 40  # postings per analysed batch
 MAX_RETRIES = 2  # broaden-the-search attempts
-TARGET_POSTINGS = 120  # what a "good" search aims to gather
 MIN_POSTINGS = 10  # enough to analyse without broadening
 
 

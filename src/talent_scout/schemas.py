@@ -42,7 +42,6 @@ class SearchPlan(_Model):
     location: str
     country: str
     max_days_old: int = 30
-    target_count: int = 120
 
 
 class JobPosting(_Model):

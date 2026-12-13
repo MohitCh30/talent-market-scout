@@ -37,6 +37,7 @@ class FakeStructuredLLM:
             for k, v in (structured_responses or {}).items()
         }
         self.bound_tools = []
+        self.seen: list[list] = []
 
     def bind_tools(self, tools):
         self.bound_tools = tools
@@ -46,6 +47,7 @@ class FakeStructuredLLM:
         return _StructuredResult(self, schema)
 
     def invoke(self, messages, *args, **kwargs):
+        self.seen.append(list(messages))
         if self.responses:
             return self.responses.pop(0)
         return AIMessage(content="")
@@ -59,6 +61,7 @@ def _make_tool(raw_results, recorder):
         max_days_old: int = 30,
         results_per_page: int = 50,
         page: int = 1,
+        country: str = "",
     ) -> list[dict]:
         """Search live job postings."""
         recorder.append(
@@ -68,6 +71,7 @@ def _make_tool(raw_results, recorder):
                 "max_days_old": max_days_old,
                 "results_per_page": results_per_page,
                 "page": page,
+                "country": country,
             }
         )
         return list(raw_results)
@@ -163,3 +167,21 @@ def shrinking_bundle():
 @pytest.fixture
 def shrinking_tool(shrinking_bundle):
     return shrinking_bundle[0]
+
+
+@pytest.fixture
+def messy_tool():
+    """A tool returning one unmappable record plus 12 good ones."""
+    bad = {
+        "id": "bad",
+        "title": "x",
+        "company": {"display_name": "c"},
+        "location": {"display_name": "l"},
+        "description": "d",
+        "salary_min": "not-a-number",
+        "salary_max": None,
+        "created": 12345,
+        "redirect_url": "https://bad",
+    }
+    recorder: list[dict] = []
+    return _make_tool([bad] + [raw_posting(i) for i in range(12)], recorder)

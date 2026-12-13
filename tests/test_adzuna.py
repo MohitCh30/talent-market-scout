@@ -73,6 +73,19 @@ def test_default_country_when_omitted(monkeypatch):
     assert "/in/" in captured["url"]
 
 
+def test_invalid_country_falls_back_to_default(monkeypatch):
+    captured = {}
+
+    def fake_get(url, params=None, timeout=None):
+        captured["url"] = url
+        return FakeResp(200, {"results": []})
+
+    monkeypatch.setattr(adzuna.requests, "get", fake_get)
+    tool = make_jobs_tool("id", "key", "in")
+    tool.invoke({"what": "x", "where": "y", "country": "India"})
+    assert "/in/" in captured["url"]
+
+
 def test_app_key_never_logged(monkeypatch, caplog):
     def boom(*args, **kwargs):
         raise adzuna.requests.ConnectionError(
