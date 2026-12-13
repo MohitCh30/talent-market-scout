@@ -1,0 +1,31 @@
+{
+  "summary": "Offline-fixture brief: employers want SQL and Python; pay data is partial.",
+  "insights": [
+    {
+      "text": "Demand is steady for this profile.",
+      "confidence": "High",
+      "supporting_postings": 60
+    }
+  ],
+  "recommended_title": "Data Analyst",
+  "salary_band_low": 1142500.0,
+  "salary_band_high": 1447500.0,
+  "top_skills": [
+    "SQL",
+    "Python"
+  ],
+  "outlook": "Favourable",
+  "outlook_reason": "60 postings with pay disclosed in 100% - plenty of talent relative to demand.",
+  "run_notes": {
+    "questions_asked": [
+      "What kind of Engineer? (e.g. software, data, civil, mechanical)",
+      "Which city in Texas?"
+    ],
+    "answers": [
+      "role: Software Engineer",
+      "location: Austin, Texas"
+    ],
+    "postings_analysed": 60,
+    "assumptions": []
+  }
+}
