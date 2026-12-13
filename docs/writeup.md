@@ -14,6 +14,12 @@ I kept the state typed and flat so each field is explainable: `request`,
 `assumptions`. Batch results are a dict keyed by batch index with a `merge_dict`
 reducer, so re-entering analysis overwrites rather than double-counts.
 
+The LLM is provider-agnostic: `get_llm()` calls `init_chat_model` with the
+provider from `LLM_PROVIDER` and passes `LLM_API_KEY` explicitly, so the same code
+runs on Nvidia, OpenAI, Anthropic or Gemini. The Adzuna country is inferred from
+the location (or asked) and always passed to the fetch tool, so the query and the
+currency label cannot disagree.
+
 ## Human-in-the-loop
 
 `clarify` is the pause. It is entered only when `needs_clarification` says the

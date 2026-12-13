@@ -1,25 +1,38 @@
 {
-  "summary": "Offline-fixture brief: employers want SQL and Python; pay data is partial.",
+  "summary": "Talent Market Brief – Data Analyst, Bangalore",
   "insights": [
     {
-      "text": "Demand is steady for this profile.",
+      "text": "50 relevant postings found.",
       "confidence": "High",
-      "supporting_postings": 60
+      "supporting_postings": 50
+    },
+    {
+      "text": "Median pay is about 1,450,000 INR/year (middle 50%: 850,000-1,775,000).",
+      "confidence": "Low",
+      "supporting_postings": 5
+    },
+    {
+      "text": "Most requested skill: SQL (47 postings).",
+      "confidence": "High",
+      "supporting_postings": 47
     }
   ],
   "recommended_title": "Data Analyst",
-  "salary_band_low": 1142500.0,
-  "salary_band_high": 1447500.0,
+  "salary_band_low": 850000.0,
+  "salary_band_high": 1775000.0,
   "top_skills": [
     "SQL",
-    "Python"
+    "Python",
+    "Power BI",
+    "Data Analysis",
+    "Tableau"
   ],
-  "outlook": "Favourable",
-  "outlook_reason": "60 postings with pay disclosed in 100% - plenty of talent relative to demand.",
+  "outlook": "Competitive",
+  "outlook_reason": "50 postings and 10% disclosing pay - many employers chasing the same profile.",
   "run_notes": {
     "questions_asked": [],
     "answers": [],
-    "postings_analysed": 60,
+    "postings_analysed": 50,
     "assumptions": []
   }
 }

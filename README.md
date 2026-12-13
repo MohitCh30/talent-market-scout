@@ -46,9 +46,14 @@ START
 ```bash
 cp .env.example .env      # then fill in your keys
 pip install -e ".[dev]"   # or: make install
+# install the package for your LLM provider, e.g. for Nvidia:
+pip install langchain-nvidia-ai-endpoints
 ```
 
-`.env` is git-ignored. Never commit it.
+`.env` is git-ignored. Never commit it. The LLM provider is chosen by
+`LLM_PROVIDER` (anything `langchain.chat_models.init_chat_model` supports), and
+`LLM_API_KEY` is passed to it directly, so the same code works with Nvidia,
+OpenAI, Anthropic, or Gemini.
 
 ## Run
 
@@ -63,9 +68,10 @@ and resumes the same run.
 
 `samples/clear_request/` (a clear request that runs straight through) and
 `samples/ambiguous_request/` (one that triggers the clarifying pause), each with
-`brief.json`, `brief.md` and `questions.md`. These were generated with offline
-fixtures because no API keys were configured; regenerate with real keys via
-`python scripts/make_samples.py`.
+`brief.json`, `brief.md` and `questions.md`. They are real runs against Adzuna and
+the configured LLM; the ambiguous run records a failed analysis batch in its
+assumptions, which shows the fallback working. Regenerate with
+`python scripts/make_samples.py` (offline) or a real run through the CLI.
 
 ## Testing
 

@@ -1,21 +1,34 @@
 {
-  "summary": "Offline-fixture brief: employers want SQL and Python; pay data is partial.",
+  "summary": "Talent Market Brief: Software Engineer – Austin, TX",
   "insights": [
     {
-      "text": "Demand is steady for this profile.",
+      "text": "50 relevant postings found.",
       "confidence": "High",
-      "supporting_postings": 60
+      "supporting_postings": 50
+    },
+    {
+      "text": "Median pay is about 148,850 USD/year (middle 50%: 124,411-187,091).",
+      "confidence": "High",
+      "supporting_postings": 50
+    },
+    {
+      "text": "Most requested skill: Python (5 postings).",
+      "confidence": "Low",
+      "supporting_postings": 5
     }
   ],
-  "recommended_title": "Data Analyst",
-  "salary_band_low": 1142500.0,
-  "salary_band_high": 1447500.0,
+  "recommended_title": "Software Engineer (Austin, TX)",
+  "salary_band_low": 124410.55,
+  "salary_band_high": 187090.61000000002,
   "top_skills": [
-    "SQL",
-    "Python"
+    "Python",
+    "AWS",
+    "Docker",
+    "Go",
+    "JavaScript"
   ],
-  "outlook": "Favourable",
-  "outlook_reason": "60 postings with pay disclosed in 100% - plenty of talent relative to demand.",
+  "outlook": "Competitive",
+  "outlook_reason": "50 postings and 100% disclosing pay - many employers chasing the same profile.",
   "run_notes": {
     "questions_asked": [
       "What kind of Engineer? (e.g. software, data, civil, mechanical)",
@@ -25,7 +38,9 @@
       "role: Software Engineer",
       "location: Austin, Texas"
     ],
-    "postings_analysed": 60,
-    "assumptions": []
+    "postings_analysed": 50,
+    "assumptions": [
+      "Batch 0 analysis failed; evidence is incomplete."
+    ]
   }
 }

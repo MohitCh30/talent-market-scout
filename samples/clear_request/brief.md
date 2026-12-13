@@ -1,15 +1,17 @@
 # Talent Market Brief
 
-Offline-fixture brief: employers want SQL and Python; pay data is partial.
+Talent Market Brief – Data Analyst, Bangalore
 
-**Outlook:** Favourable - 60 postings with pay disclosed in 100% - plenty of talent relative to demand.
+**Outlook:** Competitive - 50 postings and 10% disclosing pay - many employers chasing the same profile.
 
 **Suggested title:** Data Analyst
-**Suggested salary band:** 1,142,500 - 1,447,500
-**Top skills:** SQL, Python
+**Suggested salary band:** 850,000 - 1,775,000
+**Top skills:** SQL, Python, Power BI, Data Analysis, Tableau
 
 ## Insights
-- Demand is steady for this profile. _(confidence: High, 60 postings)_
+- 50 relevant postings found. _(confidence: High, 50 postings)_
+- Median pay is about 1,450,000 INR/year (middle 50%: 850,000-1,775,000). _(confidence: Low, 5 postings)_
+- Most requested skill: SQL (47 postings). _(confidence: High, 47 postings)_
 
 ## Run notes
-- Postings analysed: 60
+- Postings analysed: 50
