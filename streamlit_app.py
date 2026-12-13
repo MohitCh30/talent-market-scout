@@ -5,6 +5,7 @@ Run with:  streamlit run streamlit_app.py
 
 from __future__ import annotations
 
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -21,6 +22,19 @@ from talent_scout.llm import get_llm
 from talent_scout.nodes.brief import brief_to_markdown
 from talent_scout.schemas import HiringRequest
 from talent_scout.tools.adzuna import make_jobs_tool
+
+
+def _load_secrets() -> None:
+    """Expose Streamlit Cloud secrets as env vars (a local .env still works)."""
+    try:
+        for key, value in st.secrets.items():
+            if isinstance(value, str):
+                os.environ.setdefault(key, value)
+    except Exception:
+        pass
+
+
+_load_secrets()
 
 st.set_page_config(page_title="Talent Market Scout", layout="centered")
 st.title("Talent Market Scout")

@@ -73,6 +73,12 @@ streamlit run streamlit_app.py
 Long-term memory: pass a LangGraph `Store` to `build_graph(..., store=store,
 user_id="you")` and it remembers the last currency across runs.
 
+## Deploying the web UI
+
+On Streamlit Community Cloud, add the same variables from `.env.example` under
+**App settings → Secrets** (TOML), e.g. `LLM_PROVIDER = "nvidia"`. The app reads
+them from `st.secrets` at startup, so no `.env` is needed (and none is deployed).
+
 ## Samples
 
 `samples/clear_request/` (a clear request that runs straight through) and
