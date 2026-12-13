@@ -1,11 +1,15 @@
 """Minimal Streamlit UI that handles the interrupt/resume pause.
 
-Run with:  PYTHONPATH=src streamlit run src/talent_scout/web.py
+Run with:  streamlit run streamlit_app.py
 """
 
 from __future__ import annotations
 
+import sys
 import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import streamlit as st
 from langgraph.checkpoint.memory import MemorySaver

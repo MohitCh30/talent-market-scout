@@ -67,7 +67,7 @@ and resumes the same run.
 Optional web UI (also handles the pause):
 
 ```bash
-PYTHONPATH=src streamlit run src/talent_scout/web.py
+streamlit run streamlit_app.py
 ```
 
 Long-term memory: pass a LangGraph `Store` to `build_graph(..., store=store,

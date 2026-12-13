@@ -6,7 +6,7 @@ from pathlib import Path  # noqa: E402
 
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-WEB = Path(__file__).resolve().parents[1] / "src" / "talent_scout" / "web.py"
+WEB = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 
 
 def test_web_ui_renders():
