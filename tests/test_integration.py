@@ -8,6 +8,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.mark.integration
 def test_live_fetch_returns_list():
     from talent_scout.config import get_settings
     from talent_scout.tools.adzuna import make_jobs_tool
