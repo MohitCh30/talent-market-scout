@@ -4,6 +4,8 @@ A human-in-the-loop AI agent that turns a hiring request into an evidence-backed
 talent market brief: how many jobs are open, what they pay, which skills employers
 want, and how hard the role will be to hire. Built with **LangGraph** and **LangChain**.
 
+**Live app:** https://talent-market-scout-eugwqwkcpsyckyuup8yaa6.streamlit.app/
+
 ## Architecture
 
 The whole agent is one LangGraph `StateGraph` over a typed state (`GraphState`).
