@@ -14,7 +14,7 @@ def get_llm() -> BaseChatModel:
     s = get_settings()
     if not (s.llm_provider and s.llm_model and s.llm_api_key):
         raise RuntimeError("Set LLM_PROVIDER/LLM_MODEL/LLM_API_KEY in .env")
-    return init_chat_model(s.llm_model, model_provider=s.llm_provider)
+    return init_chat_model(s.llm_model, model_provider=s.llm_provider, api_key=s.llm_api_key)
 
 
 def structured(llm: BaseChatModel, schema: type) -> Runnable:
