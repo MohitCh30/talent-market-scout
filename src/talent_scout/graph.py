@@ -12,6 +12,7 @@ from talent_scout.nodes.broaden import broaden_node
 from talent_scout.nodes.clarify import clarify_node, needs_clarification
 from talent_scout.nodes.fetch import fetch_node
 from talent_scout.nodes.intake import intake_node
+from talent_scout.nodes.memory import memory_read_node, memory_write_node
 from talent_scout.nodes.plan import plan_gate_node, plan_node
 from talent_scout.nodes.sufficiency import sufficiency
 from talent_scout.state import GraphState
@@ -21,14 +22,16 @@ def _analyze_start(state: GraphState) -> dict:
     return {}
 
 
-def build_graph(llm, jobs_tool, checkpointer=None):
+def build_graph(llm, jobs_tool, checkpointer=None, store=None, user_id: str = "default"):
     """Wire and compile the graph.
 
     llm and jobs_tool are injected so the graph can be tested with fakes.
+    store (a LangGraph Store) remembers user preferences across runs.
     """
     builder = StateGraph(GraphState)
 
     builder.add_node("intake", intake_node)
+    builder.add_node("memory_read", partial(memory_read_node, store=store, user_id=user_id))
     builder.add_node("clarify", clarify_node)
     builder.add_node("plan", plan_node)
     builder.add_node("plan_gate", plan_gate_node)
@@ -38,10 +41,12 @@ def build_graph(llm, jobs_tool, checkpointer=None):
     builder.add_node("analyze_batch", partial(analyze_batch_node, llm=llm))
     builder.add_node("merge", merge_node)
     builder.add_node("brief", partial(brief_node, llm=llm))
+    builder.add_node("memory_write", partial(memory_write_node, store=store, user_id=user_id))
 
     builder.add_edge(START, "intake")
+    builder.add_edge("intake", "memory_read")
     builder.add_conditional_edges(
-        "intake", needs_clarification, {"clarify": "clarify", "skip": "plan"}
+        "memory_read", needs_clarification, {"clarify": "clarify", "skip": "plan"}
     )
     builder.add_edge("clarify", "plan")
     builder.add_edge("plan", "plan_gate")
@@ -53,6 +58,10 @@ def build_graph(llm, jobs_tool, checkpointer=None):
     builder.add_conditional_edges("analyze_start", fan_out, ["analyze_batch"])
     builder.add_edge("analyze_batch", "merge")
     builder.add_edge("merge", "brief")
-    builder.add_edge("brief", END)
+    builder.add_edge("brief", "memory_write")
+    builder.add_edge("memory_write", END)
 
-    return builder.compile(checkpointer=checkpointer)
+    kwargs = {"checkpointer": checkpointer}
+    if store is not None:
+        kwargs["store"] = store
+    return builder.compile(**kwargs)

@@ -29,7 +29,11 @@ collects answers and resumes with `Command(resume=answers)` on the same thread
 (a `MemorySaver` checkpointer holds the paused state). Question generation is
 rule-based on purpose: `interrupt()` re-runs the node on resume, so anything before
 it must be deterministic. An optional second pause lets the user approve or edit the
-search plan before fetching.
+search plan before fetching. The same pause loop is implemented in the CLI and a
+minimal Streamlit UI.
+
+When a LangGraph `Store` is passed, a memory node reads and writes the user's last
+currency, so preferences persist across runs.
 
 ## Failure modes (honest)
 
@@ -51,4 +55,3 @@ search plan before fetching.
 - An embedding-based skill taxonomy instead of an alias map.
 - Currency conversion with a dated FX source.
 - Caching and a small eval harness that scores briefs against a rubric.
-- Long-term memory (LangGraph `Store`) for user preferences like currency.

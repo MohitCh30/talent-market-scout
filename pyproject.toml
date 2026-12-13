@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-mock", "ruff"]
+dev = ["pytest", "pytest-mock", "ruff", "streamlit"]
 
 [project.scripts]
 talent-scout = "talent_scout.cli:app"

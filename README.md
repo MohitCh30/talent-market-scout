@@ -64,6 +64,15 @@ python -m talent_scout.cli --role "Data Analyst" --location "Bangalore" --out ou
 The CLI handles the pause: it prints the clarifying questions, reads your answers,
 and resumes the same run.
 
+Optional web UI (also handles the pause):
+
+```bash
+PYTHONPATH=src streamlit run src/talent_scout/web.py
+```
+
+Long-term memory: pass a LangGraph `Store` to `build_graph(..., store=store,
+user_id="you")` and it remembers the last currency across runs.
+
 ## Samples
 
 `samples/clear_request/` (a clear request that runs straight through) and
