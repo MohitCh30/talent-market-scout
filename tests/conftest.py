@@ -129,3 +129,37 @@ def thin_tool(thin_bundle):
 @pytest.fixture
 def thin_recorder(thin_bundle):
     return thin_bundle[1]
+
+
+@pytest.fixture
+def shrinking_bundle():
+    """A tool whose pages get thinner each call: 8, then 5, then 0."""
+    pages = [
+        [raw_posting(i) for i in range(8)],
+        [raw_posting(20 + i) for i in range(5)],
+        [],
+    ]
+    counter = {"n": 0}
+    recorder: list[dict] = []
+
+    @tool
+    def search_jobs(
+        what: str,
+        where: str,
+        max_days_old: int = 30,
+        results_per_page: int = 50,
+        page: int = 1,
+        country: str = "",
+    ) -> list[dict]:
+        """Search live job postings."""
+        recorder.append({"page": page, "max_days_old": max_days_old})
+        i = counter["n"]
+        counter["n"] += 1
+        return pages[min(i, len(pages) - 1)]
+
+    return search_jobs, recorder
+
+
+@pytest.fixture
+def shrinking_tool(shrinking_bundle):
+    return shrinking_bundle[0]

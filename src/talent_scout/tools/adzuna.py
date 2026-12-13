@@ -69,13 +69,14 @@ def _fetch(app_id: str, app_key: str, country: str, params: dict) -> list[dict]:
             logger.warning("Adzuna returned %s; giving up", resp.status_code)
             return []
         except requests.RequestException as exc:  # network/timeout
-            logger.warning("Adzuna request failed (%s); retrying", exc)
+            # Never log the exception text: it can embed the URL with app_key.
+            logger.warning("Adzuna request failed (%s); retrying", type(exc).__name__)
             time.sleep(2**attempt)
     return []
 
 
-def make_jobs_tool(app_id: str, app_key: str, country: str) -> BaseTool:
-    """Build the `search_jobs` tool bound to one Adzuna account and country."""
+def make_jobs_tool(app_id: str, app_key: str, default_country: str) -> BaseTool:
+    """Build the `search_jobs` tool bound to one Adzuna account."""
 
     @tool
     def search_jobs(
@@ -84,18 +85,20 @@ def make_jobs_tool(app_id: str, app_key: str, country: str) -> BaseTool:
         max_days_old: int = 30,
         results_per_page: int = 50,
         page: int = 1,
+        country: str = "",
     ) -> list[dict]:
         """Search live job postings on Adzuna.
 
         Use this to gather postings for a role and location. `what` is the job
-        title or keywords, `where` is the location, `page` starts at 1. Returns a
-        list of postings (empty list if the API fails).
+        title or keywords, `where` is the location, `page` starts at 1, and
+        `country` is an Adzuna country code (leave empty to use the default).
+        Returns a list of postings (empty list if the API fails).
         """
         try:
             return _fetch(
                 app_id,
                 app_key,
-                country,
+                country or default_country,
                 {
                     "what": what,
                     "where": where,
@@ -104,8 +107,8 @@ def make_jobs_tool(app_id: str, app_key: str, country: str) -> BaseTool:
                     "page": page,
                 },
             )
-        except Exception:  # never let a tool error crash the graph
-            logger.exception("search_jobs failed")
+        except Exception as exc:  # never let a tool error crash the graph
+            logger.error("search_jobs failed (%s)", type(exc).__name__)
             return []
 
     return search_jobs

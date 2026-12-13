@@ -1,4 +1,4 @@
-from talent_scout.nodes.analyze import fan_out, merge_node
+from talent_scout.nodes.analyze import analyze_batch_node, fan_out, merge_node
 from talent_scout.schemas import Analysis, JobPosting, SkillCount
 
 
@@ -46,3 +46,21 @@ def test_merge_is_idempotent_on_reentry():
     first = merge_node(state)["analysis"]
     second = merge_node(state)["analysis"]
     assert first.model_dump() == second.model_dump()
+
+
+def test_merge_ignores_stale_batch_keys():
+    state = {
+        "postings": _postings(40),  # exactly one batch
+        "batch_analyses": {
+            "0": Analysis(skills=[SkillCount(skill="SQL", count=5)]),
+            "1": Analysis(skills=[SkillCount(skill="SQL", count=99)]),  # stale
+        },
+    }
+    skills = {s.skill: s.count for s in merge_node(state)["analysis"].skills}
+    assert skills["SQL"] == 5
+
+
+def test_failed_batch_records_assumption(fake_llm):
+    fake_llm.structured_responses[Analysis] = [ValueError("bad")]
+    result = analyze_batch_node({"batch_index": 0, "batch": _postings(2)}, fake_llm)
+    assert result["assumptions"]

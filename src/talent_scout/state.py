@@ -5,6 +5,7 @@ from __future__ import annotations
 import operator
 from typing import Annotated, TypedDict
 
+from talent_scout.normalize import dedupe_postings
 from talent_scout.schemas import (
     Analysis,
     ClarifyingQuestion,
@@ -16,13 +17,16 @@ from talent_scout.schemas import (
 
 
 def merge_dict(old: dict | None, new: dict | None) -> dict:
-    """Merge two dicts, newer keys winning.
-
-    Used for batch analyses keyed by batch index so that re-entering the
-    analysis (after a retry or a resume) overwrites instead of appending
-    duplicates.
-    """
+    """Merge two dicts, newer keys winning (used for keyed batch analyses)."""
     return {**(old or {}), **(new or {})}
+
+
+def merge_postings(old: list[JobPosting] | None, new: list[JobPosting] | None) -> list[JobPosting]:
+    """Accumulate postings across fetch/broaden retries, deduped.
+
+    Without this, a thinner later page would erase the evidence already found.
+    """
+    return dedupe_postings((old or []) + (new or []))
 
 
 class GraphState(TypedDict, total=False):
@@ -30,11 +34,9 @@ class GraphState(TypedDict, total=False):
     questions: list[ClarifyingQuestion]
     answers: dict[str, str]
     search_plan: SearchPlan
-    postings: list[JobPosting]
-    raw_counts: int
+    postings: Annotated[list[JobPosting], merge_postings]
     retries: int
     analysis: Analysis
     batch_analyses: Annotated[dict[str, Analysis], merge_dict]
     brief: MarketBrief
     assumptions: Annotated[list[str], operator.add]
-    error: str | None

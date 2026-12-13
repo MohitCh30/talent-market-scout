@@ -39,13 +39,14 @@ def run_once(
     result = graph.invoke(
         {"request": HiringRequest(role=role, location=location)}, config=cfg
     )
+    pending = dict(answers or {})
     while "__interrupt__" in result:
         payload = _interrupt_value(result) or {}
         resumed: dict[str, str] = {}
         for q in payload.get("questions", []):
             field = q.get("field", "")
-            if answers and field in answers:
-                resumed[field] = answers[field]
+            if field in pending:
+                resumed[field] = pending.pop(field)
             else:
                 resumed[field] = typer.prompt(q.get("question", field))
         result = graph.invoke(Command(resume=resumed), config=cfg)

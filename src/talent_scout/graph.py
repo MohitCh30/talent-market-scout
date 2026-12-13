@@ -21,7 +21,7 @@ def _analyze_start(state: GraphState) -> dict:
     return {}
 
 
-def build_graph(llm, jobs_tool, checkpointer=None, store=None):
+def build_graph(llm, jobs_tool, checkpointer=None):
     """Wire and compile the graph.
 
     llm and jobs_tool are injected so the graph can be tested with fakes.
@@ -55,7 +55,4 @@ def build_graph(llm, jobs_tool, checkpointer=None, store=None):
     builder.add_edge("merge", "brief")
     builder.add_edge("brief", END)
 
-    kwargs = {"checkpointer": checkpointer}
-    if store is not None:
-        kwargs["store"] = store
-    return builder.compile(**kwargs)
+    return builder.compile(checkpointer=checkpointer)

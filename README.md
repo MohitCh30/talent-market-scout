@@ -1,7 +1,95 @@
 # Talent Market Scout Agent
 
-A human-in-the-loop LangGraph agent that turns a hiring request (role + location)
-into an evidence-backed talent market brief: how many jobs are open, what they pay,
-which skills employers want, and how hard the role will be to hire.
+A human-in-the-loop AI agent that turns a hiring request into an evidence-backed
+talent market brief: how many jobs are open, what they pay, which skills employers
+want, and how hard the role will be to hire. Built with **LangGraph** and **LangChain**.
 
-Status: implementation in progress.
+## Architecture
+
+The whole agent is one LangGraph `StateGraph` over a typed state (`GraphState`).
+
+```
+START
+  │
+ intake ──► needs clarification? ── no ──► plan ──► (plan approval?) ──► fetch
+  │                     │ yes                                            │
+  │                  clarify ◄── interrupt() / Command(resume=…)         │
+  │                     │                                                ▼
+  │                     └──────────────► plan                     sufficient?
+  │                                                                  │      │ no (≤2)
+  │                                                                  │      ▼
+  │                                                                  │   broaden ─► fetch
+  │                                                                  │ yes
+  │                                                                  ▼
+  │                                                     analyze_start ──Send──► analyze_batch (×N)
+  │                                                                              │
+  │                                                                              ▼
+  │                                                                            merge
+  │                                                                              │
+  │                                                                              ▼
+  └────────────────────────────────────────────────────────────────────────  brief ─► END
+```
+
+- **State** (`state.py`): the request, search plan, postings, retry count, analysis,
+  batch results (a keyed dict merged by `merge_dict`), the brief and assumptions.
+- **Human-in-the-loop**: `clarify` pauses with `interrupt()`; a `MemorySaver`
+  checkpointer lets `Command(resume=…)` continue on the same thread.
+- **Routing**: two conditional edges (`clarify|skip`, `broaden|analyze`).
+- **Tool calling**: Adzuna is exposed as a LangChain `@tool` bound to the model;
+  if the model does not call it, the node falls back to the plan.
+- **Structured output**: the brief is a Pydantic `MarketBrief`. The model writes the
+  narrative; every number (outlook, confidence, salary band, top skills, support
+  counts) is **overwritten from computed analysis** so it cannot hallucinate figures.
+
+## Setup
+
+```bash
+cp .env.example .env      # then fill in your keys
+pip install -e ".[dev]"   # or: make install
+```
+
+`.env` is git-ignored. Never commit it.
+
+## Run
+
+```bash
+python -m talent_scout.cli --role "Data Analyst" --location "Bangalore" --out out/run1
+```
+
+The CLI handles the pause: it prints the clarifying questions, reads your answers,
+and resumes the same run.
+
+## Samples
+
+`samples/clear_request/` (a clear request that runs straight through) and
+`samples/ambiguous_request/` (one that triggers the clarifying pause), each with
+`brief.json`, `brief.md` and `questions.md`. These were generated with offline
+fixtures because no API keys were configured; regenerate with real keys via
+`python scripts/make_samples.py`.
+
+## Testing
+
+```bash
+make test        # unit + graph tests, no keys needed
+make test-all    # also runs the key-gated integration test
+```
+
+## Known limitations
+
+- Salary heuristics: Adzuna usually returns annualized pay; hourly/monthly figures
+  are normalized (40h×52w) but the period is inferred, not guaranteed.
+- Adzuna covers only some countries; an unknown location triggers a clarifying
+  question instead of a silent wrong-country search.
+- Mixed-currency postings: only the dominant currency is summarized; the rest are
+  disclosed, not converted.
+- Hiring outlook is a proxy from posting volume and pay disclosure — there is no
+  applicant-side data.
+- LLM calls cost money and the brief quality depends on the chosen model.
+
+## Submission checklist
+
+- [ ] Public GitHub repo
+- [ ] No secrets and no assessment PDF committed
+- [ ] `samples/` present
+- [ ] Write-up (`docs/writeup.md`)
+- [ ] Demo walkthrough (`docs/demo-script.md` + recording)

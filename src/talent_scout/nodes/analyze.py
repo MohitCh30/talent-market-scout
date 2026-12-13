@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from langgraph.types import Send
 
 from talent_scout.config import BATCH_SIZE
@@ -9,6 +11,8 @@ from talent_scout.llm import structured
 from talent_scout.normalize import canonicalize_skills, summarize_compensation
 from talent_scout.schemas import Analysis, DemandSummary, SkillCount
 from talent_scout.state import GraphState
+
+logger = logging.getLogger(__name__)
 
 
 def fan_out(state: GraphState) -> list[Send]:
@@ -37,8 +41,12 @@ def analyze_batch_node(state: dict, llm) -> dict:
     )
     try:
         analysis = structured(llm, Analysis).invoke(prompt)
-    except Exception:
-        analysis = Analysis()
+    except Exception as exc:
+        logger.warning("Batch %s analysis failed (%s)", index, type(exc).__name__)
+        return {
+            "batch_analyses": {index: Analysis()},
+            "assumptions": [f"Batch {index} analysis failed; evidence is incomplete."],
+        }
     return {"batch_analyses": {index: analysis}}
 
 
@@ -59,13 +67,19 @@ def _merge_skills(batches: list[Analysis]) -> list[SkillCount]:
 
 
 def merge_node(state: GraphState) -> dict:
-    batches = list(state.get("batch_analyses", {}).values())
+    all_batches = state.get("batch_analyses", {})
     postings = state.get("postings", [])
-    recent = [b.demand.recent_share for b in batches if b.demand.recent_share]
+    # Only read the batches for the current posting set, so stale keys from an
+    # earlier fan-out (after a resume or a changed set) cannot inflate counts.
+    n_batches = max(1, -(-len(postings) // BATCH_SIZE))
+    batches = [all_batches[str(i)] for i in range(n_batches) if str(i) in all_batches]
+
+    weighted = sum(b.demand.recent_share * b.demand.posting_count for b in batches)
+    total = sum(b.demand.posting_count for b in batches)
     merged = Analysis(
         demand=DemandSummary(
             posting_count=len(postings),
-            recent_share=(sum(recent) / len(recent)) if recent else 0.0,
+            recent_share=(weighted / total) if total else 0.0,
             top_employers=_merge_employers(batches)[:10],
         ),
         compensation=summarize_compensation(postings),

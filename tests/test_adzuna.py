@@ -45,3 +45,43 @@ def test_search_returns_empty_after_429(monkeypatch):
     monkeypatch.setattr(adzuna.time, "sleep", lambda *_: None)
     tool = make_jobs_tool("id", "key", "in")
     assert tool.invoke({"what": "Data Analyst", "where": "Bangalore"}) == []
+
+
+def test_country_arg_used_in_url(monkeypatch):
+    captured = {}
+
+    def fake_get(url, params=None, timeout=None):
+        captured["url"] = url
+        return FakeResp(200, {"results": []})
+
+    monkeypatch.setattr(adzuna.requests, "get", fake_get)
+    tool = make_jobs_tool("id", "key", "in")
+    tool.invoke({"what": "x", "where": "y", "country": "gb"})
+    assert "/gb/" in captured["url"]
+
+
+def test_default_country_when_omitted(monkeypatch):
+    captured = {}
+
+    def fake_get(url, params=None, timeout=None):
+        captured["url"] = url
+        return FakeResp(200, {"results": []})
+
+    monkeypatch.setattr(adzuna.requests, "get", fake_get)
+    tool = make_jobs_tool("id", "key", "in")
+    tool.invoke({"what": "x", "where": "y"})
+    assert "/in/" in captured["url"]
+
+
+def test_app_key_never_logged(monkeypatch, caplog):
+    def boom(*args, **kwargs):
+        raise adzuna.requests.ConnectionError(
+            "failed https://api.adzuna.com/x?app_key=SUPERSECRET"
+        )
+
+    monkeypatch.setattr(adzuna.requests, "get", boom)
+    monkeypatch.setattr(adzuna.time, "sleep", lambda *_: None)
+    tool = make_jobs_tool("id", "SUPERSECRET", "in")
+    with caplog.at_level("WARNING"):
+        tool.invoke({"what": "x", "where": "y"})
+    assert "SUPERSECRET" not in caplog.text

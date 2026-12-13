@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
-from talent_scout.normalize import dedupe_postings
 from talent_scout.schemas import JobPosting
 from talent_scout.state import GraphState
 from talent_scout.tools.adzuna import map_adzuna_result
+
+logger = logging.getLogger(__name__)
 
 
 def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
@@ -32,7 +34,11 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
     ]
     raws: list[dict] = []
     for _ in range(5):
-        ai = bound.invoke(messages)
+        try:
+            ai = bound.invoke(messages)
+        except Exception as exc:  # a model error must not crash the graph
+            logger.warning("Model call failed in fetch (%s); using plan fallback", type(exc).__name__)
+            break
         messages.append(ai)
         calls = getattr(ai, "tool_calls", None) or []
         if not calls:
@@ -41,9 +47,12 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
             tool = tool_map.get(call.get("name"))
             if tool is None:
                 continue
+            args = dict(call.get("args", {}))
+            args.setdefault("country", plan.country)
             try:
-                result = tool.invoke(call.get("args", {}))
-            except Exception:
+                result = tool.invoke(args)
+            except Exception as exc:
+                logger.warning("Tool call failed (%s)", type(exc).__name__)
                 result = []
             messages.append(
                 ToolMessage(content=json.dumps(result, default=str), tool_call_id=call.get("id", ""))
@@ -53,14 +62,19 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
     # If the model never used the tool, fall back to the plan so the run can
     # still gather evidence. This also keeps the broaden loop meaningful.
     if not raws:
-        raws = jobs_tool.invoke(
-            {
-                "what": plan.titles[0],
-                "where": plan.location,
-                "max_days_old": plan.max_days_old,
-                "page": retries + 1,
-            }
-        )
+        try:
+            raws = jobs_tool.invoke(
+                {
+                    "what": plan.titles[0],
+                    "where": plan.location,
+                    "max_days_old": plan.max_days_old,
+                    "country": plan.country,
+                    "page": retries + 1,
+                }
+            )
+        except Exception as exc:
+            logger.warning("Fallback tool call failed (%s)", type(exc).__name__)
+            raws = []
 
     postings = [JobPosting.model_validate(map_adzuna_result(r, plan.country)) for r in raws]
-    return {"postings": dedupe_postings(postings), "raw_counts": len(raws)}
+    return {"postings": postings}

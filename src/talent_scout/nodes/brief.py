@@ -113,10 +113,10 @@ def brief_node(state: GraphState, llm) -> dict:
     )
     try:
         brief = structured(llm, MarketBrief).invoke(prompt)
-    except Exception:
+    except Exception as exc:
         try:
             brief = structured(llm, MarketBrief).invoke(
-                prompt + "\nThe previous output was invalid. Return valid JSON for the schema."
+                prompt + f"\nThe previous output was invalid: {exc}\nReturn valid JSON for the schema."
             )
         except Exception:
             brief = _fallback(analysis, plan)

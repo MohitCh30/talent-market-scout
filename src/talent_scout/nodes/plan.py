@@ -5,9 +5,19 @@ from __future__ import annotations
 from langgraph.types import interrupt
 
 from talent_scout.config import TARGET_POSTINGS, get_settings
-from talent_scout.geo import infer_country
+from talent_scout.geo import ADZUNA_COUNTRIES, infer_country
 from talent_scout.schemas import SearchPlan
 from talent_scout.state import GraphState
+
+
+def _resolve_country(raw: str | None, location: str, default: str) -> str:
+    """Turn a free-text country answer into an Adzuna code, safely."""
+    if raw:
+        text = raw.strip()
+        code = infer_country(text) or (text.lower() if text.lower() in ADZUNA_COUNTRIES else None)
+        if code:
+            return code
+    return infer_country(location) or default
 
 
 def plan_node(state: GraphState) -> dict:
@@ -16,7 +26,7 @@ def plan_node(state: GraphState) -> dict:
     if req.seniority:
         titles.insert(0, f"{req.seniority} {req.role}")
     answers = state.get("answers", {})
-    country = answers.get("country") or infer_country(req.location) or get_settings().adzuna_country
+    country = _resolve_country(answers.get("country"), req.location, get_settings().adzuna_country)
     plan = SearchPlan(
         titles=titles,
         location=req.location,

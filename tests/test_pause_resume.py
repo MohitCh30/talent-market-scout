@@ -23,3 +23,15 @@ def test_clear_request_skips_pause(fake_llm, fake_tool):
         config={"configurable": {"thread_id": "x"}},
     )
     assert "__interrupt__" not in out
+
+
+def test_vague_answer_reasks_once_then_proceeds(fake_llm, fake_tool):
+    graph = build_graph(fake_llm, fake_tool, checkpointer=MemorySaver())
+    cfg = {"configurable": {"thread_id": "vague"}}
+    graph.invoke({"request": {"role": "Engineer", "location": "Texas"}}, config=cfg)
+    second = graph.invoke(Command(resume={"role": "idk", "location": "idk"}), config=cfg)
+    assert "__interrupt__" in second  # re-asked
+    third = graph.invoke(
+        Command(resume={"role": "Software Engineer", "location": "Austin, Texas"}), config=cfg
+    )
+    assert third["request"].role == "Software Engineer"

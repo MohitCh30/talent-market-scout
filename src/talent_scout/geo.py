@@ -6,6 +6,8 @@ None and the clarify step asks the user, rather than silently guessing.
 
 from __future__ import annotations
 
+import re
+
 ADZUNA_COUNTRIES = {
     "gb", "us", "at", "au", "be", "br", "ca", "ch", "de", "es", "fr", "in",
     "it", "jp", "mx", "nl", "nz", "no", "pl", "se", "sg", "za", "dk",
@@ -24,7 +26,7 @@ _PLACES: dict[str, str] = {
     "texas": "us", "austin": "us", "dallas": "us", "houston": "us",
     "california": "us", "san francisco": "us", "los angeles": "us",
     "new york": "us", "nyc": "us", "seattle": "us", "boston": "us",
-    "chicago": "us", "remote us": "us",
+    "chicago": "us", "remote us": "us", "indianapolis": "us",
     # United Kingdom
     "uk": "gb", "united kingdom": "gb", "england": "gb", "london": "gb",
     "manchester": "gb", "edinburgh": "gb", "birmingham": "gb",
@@ -55,10 +57,10 @@ def infer_country(location: str) -> str | None:
     text = location.lower().strip()
     if text in _PLACES:
         return _PLACES[text]
-    # Match the longest place name contained in the string, so
-    # "Austin, Texas" resolves via "texas"/"austin".
+    # Match the longest place name on word boundaries, so
+    # "Austin, Texas" resolves via "texas" but "Indianapolis" is not "India".
     for place in sorted(_PLACES, key=len, reverse=True):
-        if place in text:
+        if re.search(rf"\b{re.escape(place)}\b", text):
             code = _PLACES[place]
             return code if code in ADZUNA_COUNTRIES else None
     return None
