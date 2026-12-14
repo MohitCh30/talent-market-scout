@@ -38,7 +38,10 @@ START
   checkpointer lets `Command(resume=…)` continue on the same thread.
 - **Routing**: two conditional edges (`clarify|skip`, `broaden|analyze`).
 - **Tool calling**: Adzuna is exposed as a LangChain `@tool` bound to the model;
-  if the model does not call it, the node falls back to the plan.
+  if the model skips the tool, the node falls back to the plan. The graph handles
+  broadening, so fetch does not make an extra model call after using the tool.
+- **Analysis**: batches of up to 100 postings reduce model round-trips; requests over
+  200 postings are split as required to stay within the context window.
 - **Structured output**: the brief is a Pydantic `MarketBrief`. The model writes the
   narrative; the headline numbers (outlook, salary band, support counts) are
   **overwritten from computed analysis**, skill counts are capped at the number of

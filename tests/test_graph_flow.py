@@ -1,4 +1,4 @@
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage
 
 from talent_scout.graph import build_graph
 
@@ -47,6 +47,7 @@ def test_model_tool_call_path(fake_llm, fake_tool, tool_recorder):
     out = _run(fake_llm, fake_tool)
     assert tool_recorder and tool_recorder[0]["what"] == "Data Analyst"
     assert out["postings"]
+    assert len(fake_llm.seen) == 1  # no second model round-trip after tool results
 
 
 def test_model_error_does_not_crash(fake_llm, fake_tool):
@@ -82,7 +83,7 @@ def test_country_override_in_tool_call(fake_llm, fake_tool, tool_recorder):
     assert tool_recorder[0]["country"] == "in"
 
 
-def test_unknown_tool_call_keeps_history_valid(fake_llm, fake_tool):
+def test_unknown_tool_call_falls_back_without_extra_model_round_trip(fake_llm, fake_tool):
     fake_llm.responses = [
         AIMessage(
             content="",
@@ -92,5 +93,4 @@ def test_unknown_tool_call_keeps_history_valid(fake_llm, fake_tool):
     ]
     out = _run(fake_llm, fake_tool)
     assert out["postings"]  # fallback gathered
-    last_messages = fake_llm.seen[-1]
-    assert any(isinstance(m, ToolMessage) and m.tool_call_id == "c9" for m in last_messages)
+    assert len(fake_llm.seen) == 1

@@ -73,6 +73,9 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
                 )
             )
             raws.extend(result)
+        # The graph owns search broadening; another model round-trip here only
+        # asks the model to narrate completion after it has already used the tool.
+        break
 
     # If the model never used the tool, fall back to the plan so the run can
     # still gather evidence. This also keeps the broaden loop meaningful.

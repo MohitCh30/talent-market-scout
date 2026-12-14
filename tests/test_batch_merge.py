@@ -19,21 +19,22 @@ def _postings(n):
     ]
 
 
-def test_fan_out_chunks_by_batch_size():
-    sends = fan_out({"postings": _postings(90)})
-    assert len(sends) == 3  # BATCH_SIZE 40 -> 40 + 40 + 10
+def test_fan_out_uses_one_call_for_typical_market_and_splits_over_200():
+    assert len(fan_out({"postings": _postings(90)})) == 1
+    sends = fan_out({"postings": _postings(201)})
+    assert len(sends) == 3  # assessment requires batches above 200
 
 
 def test_merge_sums_and_dedupes_skills():
     state = {
-        "postings": _postings(90),
+        "postings": _postings(190),
         "batch_analyses": {
             "0": Analysis(skills=[SkillCount(skill="SQL", count=10)]),
             "1": Analysis(skills=[SkillCount(skill="SQL", count=5), SkillCount(skill="Python", count=3)]),
         },
     }
     out = merge_node(state)["analysis"]
-    assert out.demand.posting_count == 90
+    assert out.demand.posting_count == 190
     skills = {s.skill: s.count for s in out.skills}
     assert skills["SQL"] == 15 and skills["Python"] == 3
 

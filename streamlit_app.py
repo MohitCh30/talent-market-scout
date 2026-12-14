@@ -68,7 +68,7 @@ def _pending(result: dict):
 
 
 if st.button("Run"):
-    with st.spinner("Working..."):
+    with st.spinner("Searching Adzuna and analysing postings with the live model..."):
         try:
             _start(role, location)
         except Exception as exc:  # missing keys, provider package, etc.

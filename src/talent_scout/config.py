@@ -16,7 +16,7 @@ load_dotenv()
 # Tunable thresholds (see docs/writeup.md for the justification).
 HIGH_MIN = 20  # supporting postings needed for a High-confidence insight
 MEDIUM_MIN = 8  # supporting postings needed for a Medium-confidence insight
-BATCH_SIZE = 40  # postings per analysed batch
+BATCH_SIZE = 100  # stay below the 200-posting context guard with fewer LLM calls
 MAX_RETRIES = 2  # broaden-the-search attempts
 MIN_POSTINGS = 10  # enough to analyse without broadening
 
