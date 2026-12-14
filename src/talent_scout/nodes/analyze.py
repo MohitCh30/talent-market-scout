@@ -43,7 +43,11 @@ def analyze_batch_node(state: dict, llm) -> dict:
     try:
         analysis = structured_with_retry(llm, BatchAnalysis, prompt)
     except Exception as exc:
-        logger.warning("Batch %s analysis failed (%s)", index, type(exc).__name__)
+        # The message carries the provider's HTTP error (the API key is sent in
+        # a header, not the URL), and without it a failure is undiagnosable.
+        logger.warning(
+            "Batch %s analysis failed (%s): %s", index, type(exc).__name__, str(exc)[:300]
+        )
         return {
             "batch_analyses": {index: BatchAnalysis()},
             "assumptions": [f"Batch {index} analysis failed; evidence is incomplete."],
