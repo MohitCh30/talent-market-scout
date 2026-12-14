@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from talent_scout.llm import structured
+from talent_scout.llm import structured_with_retry
 from talent_scout.schemas import Analysis, Confidence, Insight, MarketBrief, RunNotes
 from talent_scout.score import confidence_for, derive_outlook
 from talent_scout.state import GraphState
@@ -51,16 +51,21 @@ def _default_insights(analysis: Analysis) -> list[Insight]:
     return out
 
 
+def _summary(analysis: Analysis, plan) -> str:
+    comp = analysis.compensation
+    return (
+        f"{analysis.demand.posting_count} postings for "
+        f"{plan.titles[0] if plan else 'this role'} in "
+        f"{plan.location if plan else 'this location'}; pay disclosed in "
+        f"{comp.disclose_share:.0%} of them."
+    )
+
+
 def _fallback(analysis: Analysis, plan) -> MarketBrief:
     outlook, reason = derive_outlook(analysis)
     comp = analysis.compensation
     return MarketBrief(
-        summary=(
-            f"{analysis.demand.posting_count} postings for "
-            f"{plan.titles[0] if plan else 'this role'} in "
-            f"{plan.location if plan else 'this location'}; pay disclosed in "
-            f"{comp.disclose_share:.0%} of them."
-        ),
+        summary=_summary(analysis, plan),
         insights=_default_insights(analysis),
         recommended_title=plan.titles[0] if plan else "",
         salary_band_low=comp.p25,
@@ -89,6 +94,13 @@ def _override(brief: MarketBrief, analysis: Analysis, plan) -> MarketBrief:
         )
     insights = insights or _default_insights(analysis)
     updates = {
+        # The summary is free model text; drop it if it states a figure we
+        # cannot trace, and use the computed one instead.
+        "summary": (
+            brief.summary
+            if not any(ch.isdigit() for ch in brief.summary)
+            else _summary(analysis, plan)
+        ),
         "outlook": outlook,
         "outlook_reason": reason,
         "salary_band_low": comp.p25,
@@ -119,15 +131,10 @@ def brief_node(state: GraphState, llm) -> dict:
         f"Top skills: {[s.model_dump() for s in analysis.skills[:8]]}\n"
     )
     try:
-        brief = structured(llm, MarketBrief).invoke(prompt)
-    except Exception as exc:
-        try:
-            brief = structured(llm, MarketBrief).invoke(
-                prompt + f"\nThe previous output was invalid: {exc}\nReturn valid JSON for the schema."
-            )
-        except Exception:
-            brief = _fallback(analysis, plan)
-            new_assumptions.append("LLM brief failed; used rule-based fallback.")
+        brief = structured_with_retry(llm, MarketBrief, prompt)
+    except Exception:
+        brief = _fallback(analysis, plan)
+        new_assumptions.append("LLM brief failed; used rule-based fallback.")
 
     brief = _override(brief, analysis, plan)
     questions = [q.question for q in state.get("questions", [])]
@@ -148,7 +155,7 @@ def brief_node(state: GraphState, llm) -> dict:
 
 
 def brief_to_markdown(brief: MarketBrief) -> str:
-    lines = [f"# Talent Market Brief", "", brief.summary, ""]
+    lines = ["# Talent Market Brief", "", brief.summary, ""]
     lines.append(f"**Outlook:** {brief.outlook.value} - {brief.outlook_reason}")
     lines.append("")
     lines.append(f"**Suggested title:** {brief.recommended_title}")

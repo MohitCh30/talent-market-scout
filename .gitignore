@@ -1,5 +1,5 @@
 .env
-*.pdf
+/Joveo_Talent_Agent_Assessment.pdf
 __pycache__/
 .venv/
 .pytest_cache/

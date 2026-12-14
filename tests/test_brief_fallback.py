@@ -72,6 +72,14 @@ def test_zero_postings_still_valid(fake_llm):
     assert out.outlook is Outlook.HARD_TO_FILL
 
 
+def test_numeric_summary_is_replaced(fake_llm):
+    brief = _model_brief().model_copy(update={"summary": "Median pay is 500000 INR"})
+    fake_llm.structured_responses[MarketBrief] = brief
+    out = brief_node(_state(_analysis()), fake_llm)["brief"]
+    assert "500000" not in out.summary
+    assert "50 postings" in out.summary
+
+
 def test_numeric_model_insight_is_replaced(fake_llm):
     brief = _model_brief().model_copy(
         update={

@@ -1,5 +1,5 @@
 from talent_scout.nodes.analyze import analyze_batch_node, fan_out, merge_node
-from talent_scout.schemas import Analysis, JobPosting, SkillCount
+from talent_scout.schemas import Analysis, BatchAnalysis, JobPosting, SkillCount
 
 
 def _postings(n):
@@ -61,6 +61,15 @@ def test_merge_ignores_stale_batch_keys():
 
 
 def test_failed_batch_records_assumption(fake_llm):
-    fake_llm.structured_responses[Analysis] = [ValueError("bad")]
+    fake_llm.structured_responses[BatchAnalysis] = [ValueError("bad"), ValueError("bad")]
     result = analyze_batch_node({"batch_index": 0, "batch": _postings(2)}, fake_llm)
     assert result["assumptions"]
+
+
+def test_skill_counts_are_capped_at_postings():
+    state = {
+        "postings": _postings(40),
+        "batch_analyses": {"0": BatchAnalysis(skills=[SkillCount(skill="SQL", count=300)])},
+    }
+    skills = {s.skill: s.count for s in merge_node(state)["analysis"].skills}
+    assert skills["SQL"] == 40

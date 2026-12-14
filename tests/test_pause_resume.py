@@ -35,3 +35,6 @@ def test_vague_answer_reasks_once_then_proceeds(fake_llm, fake_tool):
         Command(resume={"role": "Software Engineer", "location": "Austin, Texas"}), config=cfg
     )
     assert third["request"].role == "Software Engineer"
+    asked = [q.question for q in third["questions"]]
+    assert any("What kind of Engineer" in q for q in asked)
+    assert any("Please be specific" in q for q in asked)

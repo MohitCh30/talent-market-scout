@@ -73,16 +73,12 @@ def clarify_node(state: GraphState) -> dict:
 
     # One re-ask for vague answers, then proceed with an assumption.
     vague = [q.field for q in questions if _is_vague(answer.get(q.field))]
+    reask_questions = [
+        ClarifyingQuestion(question=f"Please be specific for {f}.", field=f) for f in vague
+    ]
     assumptions: list[str] = []
-    if vague:
-        reask = interrupt(
-            {
-                "questions": [
-                    {"question": f"Please be specific for {f}.", "field": f, "options": None}
-                    for f in vague
-                ]
-            }
-        )
+    if reask_questions:
+        reask = interrupt({"questions": [q.model_dump() for q in reask_questions]})
         reask = reask if isinstance(reask, dict) else {}
         answer = {**answer, **{k: v for k, v in reask.items() if not _is_vague(v)}}
     for f in vague:
@@ -91,9 +87,11 @@ def clarify_node(state: GraphState) -> dict:
 
     updates = {k: v for k, v in answer.items() if k in HiringRequest.model_fields and not _is_vague(v)}
     new_req = req.model_copy(update=updates)
+    # Keep both rounds of questions in the record (dedupe by text).
+    asked = list({q.question: q for q in questions + reask_questions}.values())
     return {
         "request": new_req,
         "answers": {**answers, **answer},
-        "questions": questions,
+        "questions": asked,
         "assumptions": assumptions,
     }

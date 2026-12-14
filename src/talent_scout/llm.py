@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import Runnable
@@ -20,3 +22,13 @@ def get_llm() -> BaseChatModel:
 def structured(llm: BaseChatModel, schema: type) -> Runnable:
     """Return a runnable that produces `schema` via structured output."""
     return llm.with_structured_output(schema)
+
+
+def structured_with_retry(llm: BaseChatModel, schema: type, prompt: str) -> Any:
+    """Structured output with one retry that tells the model what was wrong."""
+    try:
+        return structured(llm, schema).invoke(prompt)
+    except Exception as exc:
+        return structured(llm, schema).invoke(
+            prompt + f"\nThe previous output was invalid: {exc}\nReturn valid JSON for the schema."
+        )

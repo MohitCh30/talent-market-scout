@@ -8,6 +8,7 @@ from typing import Annotated, TypedDict
 from talent_scout.normalize import dedupe_postings
 from talent_scout.schemas import (
     Analysis,
+    BatchAnalysis,
     ClarifyingQuestion,
     HiringRequest,
     JobPosting,
@@ -37,6 +38,6 @@ class GraphState(TypedDict, total=False):
     postings: Annotated[list[JobPosting], merge_postings]
     retries: int
     analysis: Analysis
-    batch_analyses: Annotated[dict[str, Analysis], merge_dict]
+    batch_analyses: Annotated[dict[str, BatchAnalysis], merge_dict]
     brief: MarketBrief
     assumptions: Annotated[list[str], operator.add]

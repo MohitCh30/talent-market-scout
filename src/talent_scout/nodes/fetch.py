@@ -62,8 +62,15 @@ def fetch_node(state: GraphState, llm, jobs_tool) -> dict:
             except Exception as exc:
                 logger.warning("Tool call failed (%s)", type(exc).__name__)
                 result = []
+            # Send a trimmed view to the model; keep the raw postings for mapping.
             messages.append(
-                ToolMessage(content=json.dumps(result, default=str), tool_call_id=call_id)
+                ToolMessage(
+                    content=json.dumps(
+                        [{**r, "description": (r.get("description") or "")[:200]} for r in result],
+                        default=str,
+                    ),
+                    tool_call_id=call_id,
+                )
             )
             raws.extend(result)
 

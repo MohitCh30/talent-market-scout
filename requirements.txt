@@ -1,9 +1,0 @@
-langgraph
-langchain
-langchain-core
-pydantic>=2
-python-dotenv
-requests
-# LLM provider package (Nvidia). Swap for langchain-openai / langchain-anthropic /
-# langchain-google-genai if you use a different provider.
-langchain-nvidia-ai-endpoints

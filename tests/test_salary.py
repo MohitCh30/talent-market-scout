@@ -19,7 +19,7 @@ def _p(smin, smax, period="year", cur="INR"):
 
 
 def test_hourly_is_annualized():
-    assert normalize_salary(50, "hour", "USD") == (104000.0, "USD")
+    assert normalize_salary(50, "hour") == 104000.0
 
 
 def test_mixed_units_do_not_corrupt_median():
@@ -32,6 +32,12 @@ def test_mixed_currency_summarizes_dominant_and_discloses_rest():
     ps = [_p(1000000, 1200000), _p(1000000, 1200000), _p(100000, 120000, cur="USD")]
     s = summarize_compensation(ps)
     assert s.currency == "INR" and s.excluded_currencies == {"USD": 1}
+
+
+def test_preferred_currency_wins_when_present():
+    ps = [_p(1000, 1200, cur="USD"), _p(1000, 1200, cur="USD"), _p(100000, 120000)]
+    assert summarize_compensation(ps).currency == "USD"
+    assert summarize_compensation(ps, preferred_currency="INR").currency == "INR"
 
 
 def test_disclose_share():

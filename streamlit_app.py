@@ -46,6 +46,8 @@ location = st.text_input("Location", "Bangalore")
 
 def _start(role: str, location: str) -> None:
     s = get_settings()
+    if not (s.adzuna_app_id and s.adzuna_app_key):
+        raise ValueError("Set ADZUNA_APP_ID and ADZUNA_APP_KEY (env or Streamlit secrets)")
     graph = build_graph(
         get_llm(), make_jobs_tool(s.adzuna_app_id, s.adzuna_app_key, s.adzuna_country),
         checkpointer=MemorySaver(),
@@ -79,9 +81,22 @@ if result:
         st.subheader("The agent needs a little more info")
         if "plan" in payload and "questions" not in payload:
             st.json(payload["plan"])
+            titles = st.text_input(
+                "Titles (comma separated)", value=", ".join(payload["plan"].get("titles", []))
+            )
             if st.button("Approve plan"):
                 st.session_state.result = st.session_state.graph.invoke(
                     Command(resume={"approved": True}), config=st.session_state.cfg
+                )
+                st.rerun()
+            if st.button("Save edited plan"):
+                plan = {
+                    **payload["plan"],
+                    "titles": [t.strip() for t in titles.split(",") if t.strip()],
+                }
+                st.session_state.result = st.session_state.graph.invoke(
+                    Command(resume={"approved": False, "plan": plan}),
+                    config=st.session_state.cfg,
                 )
                 st.rerun()
         else:

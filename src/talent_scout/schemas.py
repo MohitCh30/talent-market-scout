@@ -97,6 +97,13 @@ class Analysis(_Model):
     skills: list[SkillCount] = Field(default_factory=list)
 
 
+class BatchAnalysis(_Model):
+    """What one analysis batch returns; pay is recomputed from the postings."""
+
+    demand: DemandSummary = Field(default_factory=DemandSummary)
+    skills: list[SkillCount] = Field(default_factory=list)
+
+
 class Confidence(str, Enum):
     HIGH = "High"
     MEDIUM = "Medium"

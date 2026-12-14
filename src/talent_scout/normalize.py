@@ -10,11 +10,11 @@ from talent_scout.schemas import CompensationSummary, JobPosting, SkillCount
 _PERIOD_FACTOR = {"hour": 2080.0, "month": 12.0, "year": 1.0, "unknown": 1.0}
 
 
-def normalize_salary(amount: float | None, period: str, currency: str) -> tuple[float | None, str]:
-    """Annualize one salary figure. Returns (annual_amount, currency)."""
+def normalize_salary(amount: float | None, period: str) -> float | None:
+    """Annualize one salary figure."""
     if amount is None:
-        return None, currency
-    return amount * _PERIOD_FACTOR.get(period, 1.0), currency
+        return None
+    return amount * _PERIOD_FACTOR.get(period, 1.0)
 
 
 def _midpoint(p: JobPosting) -> float | None:
@@ -27,15 +27,17 @@ def _midpoint(p: JobPosting) -> float | None:
         raw = hi
     else:
         return None
-    annual, _ = normalize_salary(raw, p.salary_period, p.salary_currency)
-    return annual
+    return normalize_salary(raw, p.salary_period)
 
 
-def summarize_compensation(postings: list[JobPosting]) -> CompensationSummary:
+def summarize_compensation(
+    postings: list[JobPosting], preferred_currency: str | None = None
+) -> CompensationSummary:
     """Summarize pay in the dominant currency, disclosing any others.
 
     Mixing currencies into one median would be meaningless, so we summarize
-    the currency with the most postings and report the rest as excluded.
+    the currency with the most postings (or the remembered preference, if it
+    appears) and report the rest as excluded.
     """
     total = len(postings)
     by_currency: dict[str, list[float]] = {}
@@ -50,7 +52,11 @@ def summarize_compensation(postings: list[JobPosting]) -> CompensationSummary:
     if not by_currency:
         return CompensationSummary(disclose_share=disclose_share, period="year")
 
-    dominant = max(by_currency, key=lambda c: len(by_currency[c]))
+    dominant = (
+        preferred_currency
+        if preferred_currency in by_currency
+        else max(by_currency, key=lambda c: len(by_currency[c]))
+    )
     values = sorted(by_currency[dominant])
     median = statistics.median(values)
     if len(values) >= 4:

@@ -40,8 +40,10 @@ START
 - **Tool calling**: Adzuna is exposed as a LangChain `@tool` bound to the model;
   if the model does not call it, the node falls back to the plan.
 - **Structured output**: the brief is a Pydantic `MarketBrief`. The model writes the
-  narrative; every number (outlook, confidence, salary band, top skills, support
-  counts) is **overwritten from computed analysis** so it cannot hallucinate figures.
+  narrative; the headline numbers (outlook, salary band, support counts) are
+  **overwritten from computed analysis**, skill counts are capped at the number of
+  postings, and the summary is replaced if it states a figure, so the brief cannot
+  contradict its own data.
 
 ## Setup
 
